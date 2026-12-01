@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { sendResetPasswordEmail } from "@/lib/email";
 import {
   consumeSignupVerification,
   isSignupVerified,
@@ -24,6 +25,10 @@ const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
 export const auth = betterAuth({
   baseURL,
+  // The reset link's redirectTo must come from a trusted origin, or
+  // Better Auth rejects the request with "Invalid redirectURL".
+  // The app is live on its Vercel domain, so trust it.
+  trustedOrigins: ["https://couple-chat-umber.vercel.app"],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
@@ -38,6 +43,12 @@ export const auth = betterAuth({
     // No auto sign-in after sign-up: the sign-up form verifies the
     // email with an OTP first, then the user signs in explicitly.
     autoSignIn: false,
+    // Built-in password reset: Better Auth generates the token and the
+    // reset link; we only send the email. The link points at
+    // /reset-password (see the forgot-password page).
+    sendResetPassword: async ({ user, url }) => {
+      await sendResetPasswordEmail(user.email, url);
+    },
   },
   databaseHooks: {
     user: {
