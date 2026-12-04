@@ -6,17 +6,17 @@ A React Native client for Zenn257920/couple-chat (We Talk). It renders Android c
 
 - Existing email/password accounts, OTP signup, and sending password reset email (the reset link opens the existing website).
 - Existing friends and chats, friend search and requests, direct and group chat.
-- Foreground polling, presence, typing, read markers, text messages, replies, edits, reactions, photo messages, and voice messages.
-- Profile photo and the existing Together date on a supported room.
+- Foreground polling, presence, typing, read markers, text messages, replies, edits, reactions, a full-screen photo viewer, and voice messages with a preview before sending.
+- The familiar four-tab We Talk layout, All Chats and Groups folders, circular avatars, and the existing Together date on a supported room. Device-local chat wallpaper choices and profile photo controls are included.
 - Signed Better Auth session cookie stored in Android-backed SecureStore. Only the exact cookie is persisted, and only sent to the configured HTTPS origin. No database URL, API key, Firebase config, session cookie, or user data is included in this project.
 
 Android-first. The preview package ID is `com.kaung.wetalk.nativepreview`, so it installs alongside the old `com.kaung.lovechat` WebView app and does not overwrite it. The same server account can be used, but you must sign in again. Preview APKs use Expo's debug signing. Do not publish as-is. For production, create/use a private signing key and coordinate the package ID, signing and versionCode with the intended distribution. Do not reuse a public debug keystore for a production release.
 
-**Not included:** Google sign-in, background FCM/push delivery, and web-local wallpaper preferences. Google sign-in needs a native OAuth/redirect integration. Push requires Firebase configuration for the chosen package ID, device token registration and revocation on sign-out, and a two-device notification test; don't copy the Capacitor package's configuration. Messages load/update while the app is open. The existing web app is unaffected.
+**Not included:** Google sign-in, background FCM/push delivery, and migration of a wallpaper selection from the old WebView app (choose it again in Settings). Google sign-in needs a native OAuth/redirect integration. Push requires Firebase configuration for the chosen package ID, device token registration and revocation on sign-out, and a two-device notification test; don't copy the Capacitor package's configuration. Messages load/update while the app is open. The existing web app is unaffected.
 
 ## Build and install
 
-Node 20.19+ (22 recommended), JDK 17, Android SDK 36, Build Tools 36.0.0, NDK 27.1.12297006. Set `ANDROID_HOME` to your SDK path. Android Studio can install the SDK components.
+Node 20.19+ (22 recommended), JDK 17, Android SDK 36, Build Tools 35.0.0 and 36.0.0, NDK 27.1.12297006. Set `ANDROID_HOME` to your SDK path. Android Studio can install the SDK components.
 
 ```sh
 npm ci
