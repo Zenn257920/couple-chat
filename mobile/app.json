@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "We Talk Native",
+    "slug": "we-talk-native",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.kaung.wetalk.nativepreview",
+      "edgeToEdgeEnabled": true,
+      "softwareKeyboardLayoutMode": "resize",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": false,
+          "photosPermission": "Allow We Talk to share photos you choose."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow We Talk to record voice messages."
+        }
+      ]
+    ]
+  }
+}
