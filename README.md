@@ -1,115 +1,77 @@
-# We Talk 💙 — Friend Chat App
+# We Talk — Friends-Only Messaging
 
-A multi-user real-time chat app — **sign up, add friends, chat 1:1 or in
-groups** — as an Android APK installed directly (sideload), **no Play Store**.
+A private messaging app built around a simple rule: **you can only message
+people you have added as friends.** No public rooms, no strangers — just
+1:1 conversations and small groups with people you know. Available on the
+web and as an Android app.
 
-- **Sign up / log in** with Google or email + password (Better Auth).
-  Google sign-in appears once the Google OAuth client is configured.
-- **Friends only** — add someone as a friend before you can message them.
-  No public rooms. Chat **1:1** or create a **group** with your friends.
-- **Messages:** text, photos, voice messages, reactions, replies, and
-  message editing (no delete). Read ticks (✓ sent, ✓✓ read), typing
-  indicator, online / last seen, auto-scroll, optimistic send.
-- **Push notifications** (FCM) — messages arrive even when the app is
-  closed. Photos, emoji picker, wallpapers, and profile photos included.
-- **Together counter** — on a room with a together date set (for example
-  the couple's DM), the header shows a live "together for N days" counter.
+**Live:** [we-talk.kaunghtetzanthar.com](https://we-talk.kaunghtetzanthar.com)
 
-## How real-time works
+## Features
 
-The app polls `GET /api/messages` every **1.5 seconds** against Neon
-PostgreSQL (via the Next.js API routes on Vercel). Typing pings go to
-`POST /api/typing` and are shown for 5 seconds; opening a room marks
-its messages read via `POST /api/messages/read`. Presence heartbeats
-(`chat_presence`) update online / last seen every 10 seconds.
+- **Friends-only by design** — send and accept friend requests before any
+  conversation can start
+- **1:1 direct messages and group chats**
+- **Rich messages** — text, photos, voice messages, reactions, replies,
+  and message editing
+- **Read ticks, typing indicators, and online / last-seen presence**
+- **Push notifications** (Firebase Cloud Messaging) so messages arrive
+  even when the app is closed
+- **Wallpapers and profile photos** for personalisation
+- **Verified sign-up** — email accounts are confirmed with a 6-digit
+  one-time code sent by Gmail; Google sign-in is supported when configured
+- **Android app** via Capacitor, with stable signing so updates install
+  cleanly over previous versions
 
-Tables (in the existing `kaung-portfolio` Neon database, `neondb` —
-portfolio tables are untouched):
+## How It Works
 
-- `user`, `session`, `account`, `verification` — Better Auth
-- `rooms` — `dm` or `group`, with an optional `together_since` date
-- `room_members`, `friendships` — `pending` / `accepted` / `blocked`
-- `chat_messages` — `id, room_id, sender (Better Auth user id), body, kind, created_at, read_at`
-- `chat_typing` — `(room_id, user_id)` (PK), `updated_at`
-- `push_tokens`, `chat_reactions`, `chat_presence`, `chat_profiles`, `chat_meta`
+The app uses short-interval polling against the database rather than a
+persistent socket server: clients fetch new messages every ~1.5 seconds,
+send typing pings every 5 seconds, and heartbeat presence every 10 seconds.
+This keeps the whole system on a single serverless deployment — API routes
+and database — with no separate realtime infrastructure to operate.
 
-See `scripts/chat-auth-schema.mjs` and `scripts/chat-rooms-schema.mjs`.
+## Tech Stack
 
-## Deploy to Vercel (do this first — the APK loads this site)
+| Layer | Choice |
+| --- | --- |
+| Framework | Next.js + TypeScript |
+| Database | Neon Postgres + Drizzle ORM |
+| Authentication | Better Auth (email + password with OTP verification, Google OAuth) |
+| Email | Gmail SMTP (verification codes, password reset) |
+| Notifications | Firebase Cloud Messaging |
+| Mobile | Capacitor (Android) |
+| Hosting | Vercel |
 
-1. In Vercel, create a new project from this GitHub repo
-   (`Zenn257920/couple-chat`, `main` branch).
-2. Set these environment variables for Production, Preview **and**
-   Development:
-   - **`DATABASE_URL`** — the **pooled** Neon connection URI for project
-     `kaung-portfolio` (`green-wind-56000506`, database `neondb`, role
-     `neondb_owner`). Get it from the Neon console — never commit it.
-   - **`BETTER_AUTH_SECRET`** — a long random secret.
-   - **`BETTER_AUTH_URL`** — the site URL, e.g.
-     `https://couple-chat-umber.vercel.app`
-   - **`FIREBASE_PROJECT_ID`**, **`FIREBASE_CLIENT_EMAIL`**,
-     **`FIREBASE_PRIVATE_KEY`** — for FCM push notifications
-     (Firebase project `lovechat-d3770`).
-   - **`GOOGLE_CLIENT_ID`**, **`GOOGLE_CLIENT_SECRET`** (optional) —
-     enables the Google sign-in button.
-3. Deploy. The site is live at
-   `https://couple-chat-umber.vercel.app` (if Vercel gives it a different
-   URL, update `server.url` in `capacitor.config.ts`, run
-   `npx cap sync android`, and push again).
-
-## Build the APK (GitHub Actions — no local Android SDK needed)
-
-Every push to `main` runs `.github/workflows/android.yml`: it installs
-dependencies, makes sure the Capacitor Android project is complete,
-generates the app icons (`@capacitor/assets`), builds with Gradle
-(`assembleDebug`), and uploads the APK as the artifact
-**`kaung-love-apk`** (`app-debug.apk`).
-
-> Note: `android/` in this repo holds the generated project's text files,
-> but its binary defaults (launcher/splash PNGs, Gradle wrapper jar)
-> are **not** committed — they are regenerated in CI with
-> `npx cap add android`. Locally, run `npx cap add android` once to
-> generate them (delete `android/` first if it already exists).
-
-> **Stable signing:** the build restores the fixed debug keystore
-> (`keystore-debug.keystore` in the repo root) to
-> `~/.android/debug.keystore` and bumps `versionCode` to the GitHub run
-> number, so every APK is signed with the **same key** — updates install
-> **over** the old app (no delete, login and data kept). A delete is only
-> needed once when switching from an older APK signed with a random
-> CI key.
-
-1. Open the Actions run on GitHub, download the `kaung-love-apk` artifact.
-2. Send the `.apk` file to the other phone (Telegram / Messenger / Drive…).
-3. On the phone, tap the file to install. Android will ask to
-   **Allow install from unknown apps** for that app — allow it once.
-   (Play Protect may show a warning because the app is not from the
-   Play Store — that is expected for sideloading; tap Install anyway.)
-4. Open the app, sign up or log in, add friends, and start chatting. 💙
-
-**Note:** the APK is a Capacitor WebView wrapper around the Vercel site
-(`server.url` in `capacitor.config.ts`), so it needs internet to show
-live messages. The backend lives on Vercel + Neon, not inside the APK.
-Web/server changes deploy via Vercel with no APK reinstall; only native
-changes (plugins, manifest, app icon) need a new APK.
-
-## Local development
+## Getting Started
 
 ```bash
 npm install
-# create the auth + rooms tables (fetches the Neon URI via the API, never prints it)
-# node scripts/chat-auth-schema.mjs
-# node scripts/chat-rooms-schema.mjs
-npm run dev
+# create .env.local with the variables below
+npm run db:setup    # create the tables
+npm run dev         # http://localhost:3000
 ```
 
-`npm run build` must pass (`tsc` + `next build`). The app runs without
-`DATABASE_URL` for the UI shell, but the API routes need it to load/send
-messages.
+### Environment variables
 
-## Tech
+| Name | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Neon Postgres connection string |
+| `BETTER_AUTH_SECRET` | Session signing secret |
+| `BETTER_AUTH_URL` | Canonical app URL |
+| `GMAIL_USER` / `GMAIL_APP_PASSWORD` | OTP and password-reset email (Gmail SMTP) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google sign-in (optional) |
+| `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | Push notifications |
 
-Next.js 15, React 19, TypeScript, Tailwind CSS v4,
-`@neondatabase/serverless` + Drizzle ORM, Better Auth, Capacitor 7
-(`com.kaung.lovechat`), `@capacitor/push-notifications` (FCM),
-`capacitor-voice-recorder`, Lucide icons.
+Never commit real values — `.env.local` is gitignored.
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | Lint the codebase |
+| `npm run db:setup` | Create the database tables |
+| `npm run cap:sync` | Sync the web build into the Android project |
